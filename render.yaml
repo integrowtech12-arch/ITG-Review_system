@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: review-dashboard
+    env: static
+    buildCommand: ""  # No build step needed
+    staticPublishPath: .  # Deploy from root directory
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
