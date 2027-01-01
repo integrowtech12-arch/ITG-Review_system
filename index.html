@@ -6,12 +6,25 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>ReviewFlow - Review</title>
+    <title>ReviewFlow — Share your experience</title>
+    <meta
+      name="description"
+      content="Share a review for this business in under a minute. Pick a rating, personalise your draft, and post it on Google."
+    />
+    <meta name="theme-color" content="#4f46e5" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icon-192.png" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body data-page="review">
+    <a class="skip-link" href="#app">Skip to content</a>
     <div id="app" class="wrap"></div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="script.js"></script>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <noscript>
+      <p class="noscript">Please enable JavaScript to write and share your review.</p>
+    </noscript>
+    <script src="vendor/qrcode.min.js" defer></script>
+    <script src="script.js" defer></script>
   </body>
 </html>

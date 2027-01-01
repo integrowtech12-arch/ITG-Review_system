@@ -6,12 +6,25 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>ReviewFlow - Dashboard</title>
+    <title>ReviewFlow — Dashboard</title>
+    <meta
+      name="description"
+      content="Track QR scans, review drafts, Google clicks, and private feedback from one simple dashboard."
+    />
+    <meta name="theme-color" content="#4f46e5" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icon-192.png" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body data-page="dashboard">
-    <div id="app" class="wrap"></div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="script.js"></script>
+    <a class="skip-link" href="#app">Skip to content</a>
+    <div id="app"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <noscript>
+      <p class="noscript">Please enable JavaScript to open the dashboard.</p>
+    </noscript>
+    <script src="vendor/qrcode.min.js" defer></script>
+    <script src="script.js" defer></script>
   </body>
 </html>
