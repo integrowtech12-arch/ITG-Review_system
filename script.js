@@ -109,6 +109,7 @@
     plus: '<path d="M12 5v14M5 12h14"/>',
     x: '<path d="M18 6L6 18M6 6l12 12"/>',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     chat: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>',
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
@@ -324,6 +325,26 @@
     S.feedback = latest.feedback;
     save();
   }
+
+  function saveClients() {
+    try {
+      localStorage.setItem("reviewflow_clients", JSON.stringify(CLIENTS));
+    } catch (e) {}
+  }
+
+  function loadClients() {
+    try {
+      var raw = localStorage.getItem("reviewflow_clients");
+      if (raw) {
+        var loaded = JSON.parse(raw);
+        if (typeof loaded === "object") {
+          CLIENTS = loaded;
+        }
+      }
+    } catch (e) {}
+  }
+
+  loadClients();
 
   /* ---------- Review page interface strings (en / hi / mr) ---------- */
   var UI = {
@@ -1706,6 +1727,7 @@
     ["qr", "QR codes", "qr"],
     ["customize", "Customize", "sliders"],
     ["settings", "Settings", "settings"],
+    ["clients", "Clients", "users"],
   ];
 
   function resolveTab(raw) {
@@ -1827,6 +1849,7 @@
   }
 
   function clientSelectHtml(id) {
+    loadClients();
     return (
       '<select class="client-select" id="' + id + '" aria-label="Switch client">' +
       Object.keys(CLIENTS)
@@ -2445,6 +2468,114 @@
     );
   }
 
+  /* ---------- Clients management ---------- */
+  function clientsContent() {
+    loadClients();
+    var clientCards = Object.keys(CLIENTS)
+      .map(function (cid) {
+        var c = CLIENTS[cid];
+        return (
+          '<div class="client-card">' +
+          '<div class="client-card-header"><span class="avatar" aria-hidden="true">' + esc(initials(c.name)) + '</span><div class="client-info"><b>' + esc(c.name) + '</b><span>' + esc(c.type) + '</span></div></div>' +
+          '<div class="client-card-body"><p><span class="muted">Client ID:</span> <code>' + esc(cid) + '</code></p>' +
+          '<p><span class="muted">Place ID:</span> <code style="max-width:200px;overflow:hidden;text-overflow:ellipsis;display:inline-block">' + esc(c.placeId) + '</code></p></div>' +
+          '<div class="client-card-actions"><button type="button" class="btn ghost sm" data-client-dashboard="' + cid + '">' + ic("external", "icon-sm") + ' Open Dashboard</button></div></div>'
+        );
+      })
+      .join("");
+
+    return (
+      pageHead("Clients", "Manage clients", "Add new clients and manage their business information.", livePillHtml()) +
+      '<div class="settings-layout single">' +
+      '<form id="addClientForm" class="panel form-card" novalidate>' +
+      '<div class="form-card-head"><h2>Add new client</h2><p>Create a new client with their business information and Google Place ID.</p></div>' +
+      '<div class="form-grid"><div class="field"><label for="clientId">Client ID</label><input id="clientId" maxlength="50" placeholder="e.g. mybusiness" autocomplete="off">' +
+      '<span class="hint">Unique identifier for the client (no spaces, use lowercase letters and numbers only).</span></div>' +
+      '<div class="field"><label for="clientName">Business name</label><input id="clientName" maxlength="80" placeholder="e.g. My Business" autocomplete="organization"></div></div>' +
+      '<div class="form-grid"><div class="field"><label for="clientType">Business type</label><select id="clientType">' +
+      TYPES.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join("") +
+      '</select></div>' +
+      '<div class="field"><label for="clientPlaceId">Google Place ID or review link</label><input id="clientPlaceId" maxlength="500" placeholder="ChIJ… or https://g.page/r/…/review" autocomplete="url">' +
+      '<span class="hint">Enter the Google Place ID or the full review link for this business.</span></div></div>' +
+      '<div class="field"><label for="clientWhatsapp">WhatsApp number <span class="muted">(optional)</span></label><input id="clientWhatsapp" type="tel" maxlength="22" placeholder="e.g. 919876543210" autocomplete="tel">' +
+      '<span class="hint">Include country code, digits only.</span></div>' +
+      '<div class="form-actions"><button type="submit" class="btn">' + ic("plus", "icon-sm") + ' Add client</button></div>' +
+      '</form>' +
+      '<section class="panel form-card" style="margin-top:14px"><div class="form-card-head"><h2>Existing clients</h2><p>Manage your existing clients and access their dashboards.</p></div>' +
+      '<div class="clients-grid">' + clientCards + '</div></section></div>'
+    );
+  }
+
+  function bindClients(view) {
+    var form = $("#addClientForm");
+    if (!form) return;
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var cid = $("#clientId").value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+      var name = $("#clientName").value.trim();
+      var type = $("#clientType").value;
+      var placeId = $("#clientPlaceId").value.trim();
+      var whatsapp = $("#clientWhatsapp").value.trim().replace(/\D/g, "");
+
+      if (!cid) {
+        showToast("Enter a client ID.", "warn");
+        $("#clientId").focus();
+        return;
+      }
+      if (cid.length < 2) {
+        showToast("Client ID must be at least 2 characters.", "warn");
+        $("#clientId").focus();
+        return;
+      }
+      if (CLIENTS[cid]) {
+        showToast("A client with this ID already exists.", "warn");
+        $("#clientId").focus();
+        return;
+      }
+      if (!name) {
+        showToast("Enter a business name.", "warn");
+        $("#clientName").focus();
+        return;
+      }
+      if (!placeId) {
+        showToast("Enter a Google Place ID or review link.", "warn");
+        $("#clientPlaceId").focus();
+        return;
+      }
+
+      CLIENTS[cid] = {
+        name: name,
+        type: type,
+        placeId: placeId,
+        welcome: "Thank you for visiting " + name + "! Tell us about your experience.",
+        color: PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)],
+        cats: ["service", "staff", "overall"],
+        locs: [{ n: "Main" }],
+        languages: ["en"],
+        defaultLang: "auto",
+        whatsapp: whatsapp,
+        recovery: true,
+        base: "",
+        ev: [],
+        feedback: [],
+      };
+
+      saveClients();
+      showToast("Client added successfully! Opening their dashboard...", "success");
+      setTimeout(function () {
+        switchClient(cid);
+      }, 1000);
+    });
+
+    view.addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest("[data-client-dashboard]") : null;
+      if (btn) {
+        switchClient(btn.dataset.clientDashboard);
+      }
+    });
+  }
+
   /* ---------- QR rendering, modal & downloads ---------- */
   function makeQr(el, text, size) {
     if (!el) return false;
@@ -2945,6 +3076,7 @@
     if (active === "qr") bindQr(view);
     else if (active === "customize") bindCustomize(view);
     else if (active === "settings") bindSettings(view);
+    else if (active === "clients") bindClients(view);
   }
 
   function renderDash(tab, opts) {
@@ -2961,6 +3093,7 @@
     else if (active === "inbox") content = inboxContent();
     else if (active === "qr") content = qrContent();
     else if (active === "customize") content = customizeContent();
+    else if (active === "clients") content = clientsContent();
     else content = settingsContent();
 
     var app = $("#app");
